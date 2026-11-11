@@ -40,11 +40,17 @@ exports.create = async (req, res) => {
 };
 
 exports.getByUser = async (req, res) => {
+    try {
+        const history = await historyService
+            .getHistoryByUser(req.params.id_usuario);
 
-    const history = await historyService
-        .gethistoryUsuario(req.params.id_usuario);
+        res.json(history);
 
-    res.json(history);
+    } catch (error) {
+        res.status(500).json({
+            error: error.message
+        });
+    }
 };
 
 exports.getByGame = async (req, res) => {

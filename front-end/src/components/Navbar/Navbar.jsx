@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { LogOut, Search } from 'lucide-react';
 import { AvatarDisplay } from '../Avatar/AvatarDisplay';
+import { getPerfilUsuario } from '../../utils/perfil';
 import styles from './navbar.module.css';
 
 const NAV_ITEMS = [
@@ -10,6 +11,8 @@ const NAV_ITEMS = [
   { to: '/amigos', page: 'amigos', label: 'Amigos' },
   { to: '/loja', page: 'loja', label: 'Loja' },
 ];
+
+const ADMIN_ITEM = { to: '/admin/jogos', page: 'admin', label: 'Gerenciar jogos' };
 
 const SESSION_KEYS = [
   'token',
@@ -38,6 +41,7 @@ export default function Navbar({ activePage }) {
 
   const userName = localStorage.getItem('userName') ?? '';
   const avatarConfig = readAvatar();
+  const navItems = getPerfilUsuario() === 'admin' ? [...NAV_ITEMS, ADMIN_ITEM] : NAV_ITEMS;
 
   const handleSearch = (e) => {
     e.preventDefault();
@@ -57,7 +61,7 @@ export default function Navbar({ activePage }) {
       </Link>
 
       <nav className={styles.headerNav}>
-        {NAV_ITEMS.map(({ to, page, label }) => (
+        {navItems.map(({ to, page, label }) => (
           <Link
             key={page}
             to={to}

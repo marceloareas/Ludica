@@ -8,6 +8,7 @@ import Amigos from './pages/Amigos/Amigos'
 import Avatar from './pages/Avatar/Avatar'
 import Perfil from './pages/Perfil/perfil'
 import Loja from './pages/Loja/Loja'
+import AdminJogos from './pages/Admin/AdminJogos'
 
 export default function RoutesApp() {
   return (
@@ -22,6 +23,7 @@ export default function RoutesApp() {
         <Route path="/avatar" element={<Avatar />} />
         <Route path="/perfil" element={<Perfil />} />
         <Route path="/loja" element={<Loja />} />
+        <Route path="/admin/jogos" element={<AdminJogos />} />
       </Routes>
     </BrowserRouter>
   )

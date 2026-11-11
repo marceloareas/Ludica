@@ -34,6 +34,7 @@ CREATE TABLE jogo (
     faixa_etaria VARCHAR(20),
     quantidade_jogadores INT,
     url_recurso VARCHAR(255),
+    url_status VARCHAR(255), -- usada para saber se o jogo está no ar
     url_imagem TEXT,
     id_admin_criador INT,
     data_criacao DATE,
@@ -57,6 +58,7 @@ CREATE TABLE historico_partida (
     id_usuario INT,
     id_jogo INT,
     pontos_obtidos INT,
+    tempo_segundos INT,
     data_partida TIMESTAMP DEFAULT NOW(),
     CONSTRAINT fk_historico_usuario FOREIGN KEY (id_usuario) REFERENCES usuario(id_usuario),
     CONSTRAINT fk_historico_jogo FOREIGN KEY (id_jogo) REFERENCES jogo(id_jogo)

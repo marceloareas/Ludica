@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { Coins } from 'lucide-react';
 import Layout from '../../components/Layout/Layout';
 import { AvatarDisplay } from '../../components/Avatar/AvatarDisplay';
 import styles from './loja.module.css';
@@ -91,7 +92,7 @@ export default function Loja() {
       <main className={styles.page}>
         <header className={styles.topo}>
           <h1>Loja de itens</h1>
-          <div className={styles.saldo}>🪙 {moedas} moedas</div>
+          <div className={styles.saldo}><Coins size={18} /> {moedas} moedas</div>
           <button type="button" className={styles.botao} onClick={() => navigate('/avatar')}>
             Ir para o Avatar
           </button>
@@ -107,7 +108,7 @@ export default function Loja() {
                 <article key={item.id_item} className={styles.cartao}>
                   <AvatarDisplay config={{ ...avatar, [item.campo]: item.valor }} size={96} />
                   <strong>{item.nome}</strong>
-                  <span>🪙 {item.preco}</span>
+                  <span className={styles.preco}><Coins size={16} /> {item.preco}</span>
                   <button
                     type="button"
                     className={styles.botao}

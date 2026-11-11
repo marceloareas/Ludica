@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 
 import Layout from "../../components/Layout/Layout";
-import { getGameById } from "../../services/gamesService";
+import { getGameById, iniciarPartida } from "../../services/gamesService";
 import { getHistoryByUserAndGame } from "../../services/historyService";
 import { getRankingByGame } from "../../services/friendsService";
 import { getPerfilUsuario } from "../../utils/perfil";
@@ -21,6 +21,29 @@ import styles from "./gamesdetails.module.css";
 
 function formatDate(date, options) {
   return new Date(date).toLocaleString("pt-BR", options);
+}
+
+// 180 -> "3:00"
+function formatTempo(segundos) {
+  return `${Math.floor(segundos / 60)}:${String(segundos % 60).padStart(2, "0")}`;
+}
+
+// Envia os dados para o jogo por POST, como um formulário
+function abrirJogo({ url_jogo, campos }) {
+  const form = document.createElement("form");
+  form.method = "POST";
+  form.action = url_jogo;
+
+  Object.entries(campos).forEach(([nome, valor]) => {
+    const input = document.createElement("input");
+    input.type = "hidden";
+    input.name = nome;
+    input.value = valor;
+    form.appendChild(input);
+  });
+
+  document.body.appendChild(form);
+  form.submit();
 }
 
 function GameInfo({ game }) {
@@ -137,6 +160,20 @@ export default function GameDetails() {
   const [history, setHistory] = useState([]);
   const [ranking, setRanking] = useState([]);
   const [status, setStatus] = useState("loading");
+  const [erroJogar, setErroJogar] = useState("");
+  const [abrindo, setAbrindo] = useState(false);
+
+  async function handleJogar() {
+    setErroJogar("");
+    setAbrindo(true);
+
+    try {
+      abrirJogo(await iniciarPartida(id));
+    } catch (error) {
+      setErroJogar(error.message);
+      setAbrindo(false);
+    }
+  }
 
   const isAluno = perfil === "aluno";
   const isAdmin = perfil === "admin";
@@ -200,11 +237,18 @@ export default function GameDetails() {
                 <GameInfo game={game} />
 
                 {podeJogar && (
-                  <button type="button" className={styles.playButton}>
+                  <button
+                    type="button"
+                    className={styles.playButton}
+                    onClick={handleJogar}
+                    disabled={abrindo}
+                  >
                     <Play size={18} fill="currentColor" />
-                    {isAdmin ? "Testar jogo" : "Jogar"}
+                    {abrindo ? "Conectando..." : isAdmin ? "Testar jogo" : "Jogar"}
                   </button>
                 )}
+
+                {erroJogar && <p className={styles.erroJogar}>{erroJogar}</p>}
               </div>
             </section>
 
@@ -241,6 +285,7 @@ export default function GameDetails() {
                             {formatDate(item.data_partida, { dateStyle: "short" })}
                             <small>
                               {formatDate(item.data_partida, { hour: "2-digit", minute: "2-digit" })}
+                              {item.tempo_segundos != null && ` · ${formatTempo(item.tempo_segundos)}`}
                             </small>
                           </span>
                           <strong>{item.pontos_obtidos} pts</strong>

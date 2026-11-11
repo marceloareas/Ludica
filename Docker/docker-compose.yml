@@ -31,6 +31,7 @@ services:
       - DB_USER=usuario_admin
       - DB_PASSWORD=Ludicaproject123
       - DB_NAME=Ludica_desenv
+      - JOGO_EXEMPLO_STATUS_URL=http://jogo-exemplo:4000/status
     ports:
       - "3000:3000"
     depends_on:
@@ -47,6 +48,17 @@ services:
       - "5173:80"
     depends_on:
       - backend
+    networks:
+      - rede-aplicacao
+
+  jogo-exemplo:
+    build: ../jogo-exemplo
+    container_name: ludica_jogo_exemplo
+    restart: always
+    environment:
+      - LUDICA_URL_RETORNO=http://backend:3000/integracao/resultados
+    ports:
+      - "4000:4000"
     networks:
       - rede-aplicacao
 

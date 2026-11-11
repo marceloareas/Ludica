@@ -81,17 +81,31 @@ async function seed() {
       )
       VALUES
       ('G001', 'Math Challenge', 'Matemática divertida',
-       10, '8+ anos', 1, 'https://game1.com', '/images/1.jpeg', $1, NOW()),
+       10, '8+ anos', 1, 'https://game1.invalid', '/images/1.jpeg', $1, NOW()),
       ('G002', 'Memory Master', 'Jogo de memória avançado',
-       8, '6+ anos', 1, 'https://game2.com', '/images/2.jpeg', $1, NOW()),
+       8, '6+ anos', 1, 'https://game2.invalid', '/images/2.jpeg', $1, NOW()),
       ('G003', 'Typing Speed', 'Teste de digitação',
-       5, '10+ anos', 1, 'https://game3.com', '/images/3.jpeg', $1, NOW()),
+       5, '10+ anos', 1, 'https://game3.invalid', '/images/3.jpeg', $1, NOW()),
       ('G004', 'Xadrez', 'Xadrez',
-       30, '8+ anos', 2, 'https://game4.com', '/images/Xadrez.png', $1, NOW())
+       30, '8+ anos', 2, 'https://game4.invalid', '/images/Xadrez.png', $1, NOW())
       RETURNING *;
     `, [admin.id_usuario]);
 
     const [game1, game2, game3, game4] = jogo.rows;
+
+    // Os jogos acima não estão no ar. Este é o jogo de exemplo que responde de verdade (pasta jogo-exemplo)
+    await db.query(`
+      INSERT INTO jogo (
+        codigo_jogo, titulo, descricao, tempo_estimado, faixa_etaria,
+        quantidade_jogadores, url_recurso, url_status, url_imagem, id_admin_criador, data_criacao
+      )
+      VALUES ('G005', 'Palavras Cruzadas', 'Complete as palavras cruzadas no menor tempo possível.',
+              15, '8+ anos', 1, $1, $2, NULL, $3, NOW())
+    `, [
+      process.env.JOGO_EXEMPLO_URL || 'http://localhost:4000/jogar',
+      process.env.JOGO_EXEMPLO_STATUS_URL || 'http://localhost:4000/status',
+      admin.id_usuario
+    ]);
 
     console.log('🎮 Jogo criados');
 

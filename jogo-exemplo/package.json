@@ -1,0 +1,10 @@
+{
+  "name": "jogo-exemplo",
+  "version": "1.0.0",
+  "description": "Jogo de exemplo para testar a integração com a Lúdica",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "license": "ISC"
+}

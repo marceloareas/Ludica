@@ -6,13 +6,18 @@ import registerStyles from '../Register/register.module.css';
 import { useNavigate } from 'react-router-dom';
 
 export default function Perfil() {
+  const authHeaders = () => ({
+  'Content-Type': 'application/json',
+  Authorization: `Bearer ${localStorage.getItem('token')}`,
+  });
+
   const navigate = useNavigate();
 
   const [formData, setFormData] = useState({
     nomeCompleto: localStorage.getItem('nome_completo') || '',
     email: localStorage.getItem('email') || '',
     namertag: localStorage.getItem('userName') || '',
-    dataNascimento: localStorage.getItem('data_nascimento') || '',
+    dataNascimento: localStorage.getItem('data_nascimento')?.split('T')[0] || '',
   });
 
   const [editMode, setEditMode] = useState(false);
@@ -26,17 +31,65 @@ export default function Perfil() {
 
   const avatarConfig = JSON.parse(localStorage.getItem('avatar') || '{}');
 
-  const handleSaveProfile = (e) => {
-    e.preventDefault();
+  const handleSaveProfile = async (e) => {
+  e.preventDefault();
 
-    localStorage.setItem('nome_completo', formData.nomeCompleto);
-    localStorage.setItem('email', formData.email);
-    localStorage.setItem('userName', formData.namertag);
-    localStorage.setItem('data_nascimento', formData.dataNascimento);
+  try {
+    const userId = localStorage.getItem('id_user');
+
+    if (!userId) {
+      alert('Usuário não autenticado');
+      return;
+    }
+
+    const response = await fetch(
+      `http://localhost:3000/users/${userId}`,
+      {
+        method: 'PUT',
+        headers: authHeaders(),
+        body: JSON.stringify({
+          nome_completo: formData.nomeCompleto,
+          email: formData.email,
+          userName: formData.namertag,
+          data_nascimento: formData.dataNascimento,
+        }),
+      }
+    );
+
+    const data = await response.json();
+        if (response.status === 401) {
+      alert('Sessão expirada. Faça login novamente.');
+      navigate('/');
+      return;
+    }
+
+    if (!response.ok) {
+      throw new Error(data.error || 'Erro ao atualizar perfil');
+    }
+
+    localStorage.setItem('nome_completo', data.nome_completo);
+    localStorage.setItem('email', data.email);
+    localStorage.setItem('userName', data.nome_usuario);
+    localStorage.setItem(
+      'data_nascimento',
+      data.data_nascimento
+    );
+
+    setFormData({
+      nomeCompleto: data.nome_completo || '',
+      email: data.email || '',
+      namertag: data.nome_usuario || '',
+      dataNascimento: data.data_nascimento?.split('T')[0] || '',
+    });
 
     setEditMode(false);
     alert('Dados atualizados com sucesso!');
-  };
+
+  } catch (error) {
+    console.error(error);
+    alert(error.message);
+  }
+};
 
   const handleChangePassword = async () => {
     try {
@@ -56,7 +109,7 @@ export default function Perfil() {
         `http://localhost:3000/users/${userId}/password`,
         {
           method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
+          headers: authHeaders(),
           body: JSON.stringify({
             senhaAtual: passwordData.senhaAtual,
             novaSenha: passwordData.novaSenha,
@@ -65,6 +118,12 @@ export default function Perfil() {
       );
 
       const data = await response.json();
+
+          if (response.status === 401) {
+      alert('Sessão expirada. Faça login novamente.');
+      navigate('/');
+      return;
+    }
 
       if (!response.ok) {
         alert(data?.error || 'Erro ao alterar senha');

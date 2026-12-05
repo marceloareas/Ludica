@@ -1,29 +1,25 @@
 const db = require('../db/db');
 
 const gamesService = require('../services/gamesService');
+const { handle, parseId } = require('../middleware/http');
 
-exports.create = async (req, res) => {
+exports.create = handle((req) => gamesService.createGame(req.body, req.user.id), 201);
 
-    try {
+exports.update = handle((req) => gamesService.updateGame(parseId(req.params.id, 'jogo'), req.body));
 
-        const game = await gamesService
-            .createGame(req.body);
-
-        res.status(201).json(game);
-
-    } catch (error) {
-
-        res.status(500).json({
-            error: error.message
-        });
-    }
-};
+exports.remove = handle((req) => gamesService.deleteGame(parseId(req.params.id, 'jogo')), 204);
 
 exports.getAll = async (req, res) => {
 
     try {
 
-        const userId = 1;
+        const userId = Number(req.query.id_usuario);
+
+        if (!userId) {
+            return res.status(400).json({
+                error: 'Usuário não informado'
+            });
+        }
 
         const result = await db.query(`
             SELECT

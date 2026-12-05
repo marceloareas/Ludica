@@ -11,9 +11,27 @@ exports.create = async (req, res) => {
                 req.body.pontos_obtidos
             );
 
-        res.json(history);
+        res.status(201).json(history);
 
     } catch (error) {
+
+        if (
+            error.message ===
+            'Professor não pode participar de partidas'
+        ) {
+            return res.status(403).json({
+                error: error.message
+            });
+        }
+
+        if (
+            error.message ===
+            'Usuário não encontrado'
+        ) {
+            return res.status(404).json({
+                error: error.message
+            });
+        }
 
         res.status(500).json({
             error: error.message
@@ -22,11 +40,17 @@ exports.create = async (req, res) => {
 };
 
 exports.getByUser = async (req, res) => {
+    try {
+        const history = await historyService
+            .getHistoryByUser(req.params.id_usuario);
 
-    const history = await historyService
-        .gethistoryUsuario(req.params.id_usuario);
+        res.json(history);
 
-    res.json(history);
+    } catch (error) {
+        res.status(500).json({
+            error: error.message
+        });
+    }
 };
 
 exports.getByGame = async (req, res) => {

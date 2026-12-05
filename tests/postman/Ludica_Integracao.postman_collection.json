@@ -1,0 +1,1639 @@
+{
+  "info": {
+    "_postman_id": "3cb734df-9ba3-4901-b104-18d576afafd4",
+    "name": "Lúdica - Sprint 5",
+    "description": "Integração com jogos (seeds LUD1C@ JOGAR/JOGOU), CRUD de jogos do Admin, histórico e ranking dos amigos.\n\nAntes de rodar: back-end na porta 3000 com o seed e o jogo-exemplo na porta 4000.\nRode as pastas em ordem.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. Integração - ida e volta",
+      "item": [
+        {
+          "name": "1. Login (aluno)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/users/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userName\": \"alice\",\n  \"password\": \"123456\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('jwt', pm.response.json().token);",
+                  "pm.collectionVariables.set('idUsuario', pm.response.json().user.id);"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Resposta do teste (200)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "http://localhost:3000/users/login",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"userName\": \"alice\",\n  \"password\": \"123456\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"token\": \"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MSwidXNlck5hbWUiOiJhbGljZSIsImlhdCI6MTc5NDQwNTkyNSwiZXhwIjoxNzk0NDA5NTI1fQ.ZNHS49bUJEkkIOlSnvwthnGClAmiXMK2OkVk61rxp9c\",\n  \"user\": {\n    \"id\": 1,\n    \"userName\": \"alice\",\n    \"email\": \"alice@email.com\",\n    \"nome_completo\": \"Alice Silva\",\n    \"data_nascimento\": \"2000-01-01T02:00:00.000Z\",\n    \"perfil_usuario\": \"Aluno\",\n    \"tipo_usuario\": \"Usuario\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "2. Status do jogo",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/integracao/jogos/{{idJogo}}/status"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Jogo disponível\", () => pm.expect(pm.response.json().disponivel).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Resposta do teste (200)",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": "http://localhost:3000/integracao/jogos/5/status"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"jogo\": \"PALAVRASCRUZADAS\",\n  \"disponivel\": true\n}"
+            }
+          ]
+        },
+        {
+          "name": "3. Ida - Lúdica gera os dados da partida",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/integracao/jogos/{{idJogo}}/jogar",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{jwt}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const { campos } = pm.response.json();",
+                  "pm.collectionVariables.set('campos', JSON.stringify(campos, null, 2));",
+                  "pm.collectionVariables.set('nomeJogo', campos.jogo);",
+                  "pm.collectionVariables.set('gamertag', campos.gamertag);",
+                  "pm.collectionVariables.set('data', campos.data);",
+                  "pm.test(\"Ordem dos campos\", () => pm.expect(Object.keys(campos).slice(0, 4)).to.eql(['tipo_usuario', 'email', 'gamertag', 'hash']));",
+                  "console.log('Seed:', `LUD1C@-${campos.jogo}-JOGAR-${campos.gamertag}-${campos.data}`);"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Resposta do teste (200)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "url": "http://localhost:3000/integracao/jogos/5/jogar"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"url_jogo\": \"http://localhost:4000/jogar\",\n  \"metodo\": \"POST\",\n  \"campos\": {\n    \"tipo_usuario\": \"aluno\",\n    \"email\": \"alice@email.com\",\n    \"gamertag\": \"alice\",\n    \"hash\": \"453b912a88e7156c1f89aea5397d7ff25e97f1ad2ed06ae8cdf751ee40dc58be\",\n    \"jogo\": \"PALAVRASCRUZADAS\",\n    \"data\": \"11112026\",\n    \"url_retorno\": \"http://localhost:3000/integracao/resultados\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "4. Ida - jogo recebe e confere o hash",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{jogoUrl}}/jogar",
+            "body": {
+              "mode": "raw",
+              "raw": "{{campos}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Resposta do teste (200)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "http://localhost:4000/jogar",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"tipo_usuario\": \"aluno\",\n  \"email\": \"alice@email.com\",\n  \"gamertag\": \"alice\",\n  \"hash\": \"453b912a88e7156c1f89aea5397d7ff25e97f1ad2ed06ae8cdf751ee40dc58be\",\n  \"jogo\": \"PALAVRASCRUZADAS\",\n  \"data\": \"11112026\",\n  \"url_retorno\": \"http://localhost:3000/integracao/resultados\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"mensagem\": \"Hash válido. Partida liberada.\",\n  \"gamertag\": \"alice\",\n  \"tipo_usuario\": \"aluno\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "5. Volta - jogo envia o resultado",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/integracao/resultados",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jogo\": \"{{nomeJogo}}\",\n  \"gamertag\": \"{{gamertag}}\",\n  \"data\": \"{{data}}\",\n  \"pontos\": 750,\n  \"tempo_segundos\": 180,\n  \"hash\": \"{{hashJogou}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const jogo = pm.collectionVariables.get('nomeJogo');",
+                  "const gamertag = pm.collectionVariables.get('gamertag');",
+                  "const dataPartida = pm.collectionVariables.get('data');",
+                  "const seed = `LUD1C@-${jogo}-JOGOU-${gamertag}-${dataPartida}`;",
+                  "pm.collectionVariables.set('hashJogou', CryptoJS.SHA256(seed).toString());",
+                  "console.log('Seed:', seed);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Resposta do teste (201)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "http://localhost:3000/integracao/resultados",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"jogo\": \"PALAVRASCRUZADAS\",\n  \"gamertag\": \"alice\",\n  \"data\": \"11112026\",\n  \"pontos\": 750,\n  \"tempo_segundos\": 180,\n  \"hash\": \"61a7821879f642daaf4eadbbac6a5ad5dfaad422f568087f44caca01aeeac1f0\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"mensagem\": \"Resultado registrado\",\n  \"jogo\": \"PALAVRASCRUZADAS\",\n  \"gamertag\": \"alice\",\n  \"partida\": {\n    \"id_historico\": 22,\n    \"pontos_obtidos\": 750,\n    \"tempo_segundos\": 180,\n    \"data_partida\": \"2026-11-11T14:05:25.442Z\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "6. Conferir histórico da partida",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/history/{{idUsuario}}/{{idJogo}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Partida registrada com o tempo\", () => pm.expect(pm.response.json()[0].tempo_segundos).to.eql(180));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Resposta do teste (200)",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": "http://localhost:3000/history/1/5"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "[\n  {\n    \"id_historico\": 22,\n    \"id_usuario\": 1,\n    \"id_jogo\": 5,\n    \"pontos_obtidos\": 750,\n    \"tempo_segundos\": 180,\n    \"data_partida\": \"2026-11-11T14:05:25.442Z\"\n  }\n]"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. Integração - erros",
+      "item": [
+        {
+          "name": "Jogo fora do ar - status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/integracao/jogos/{{idJogoOffline}}/status"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Mensagem de indisponível\", () => pm.expect(pm.response.json().mensagem).to.eql(\"Não foi possível se conectar ao jogo. Tente mais tarde.\"));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Resposta do teste (200)",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": "http://localhost:3000/integracao/jogos/1/status"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"jogo\": \"MATHCHALLENGE\",\n  \"disponivel\": false,\n  \"mensagem\": \"Não foi possível se conectar ao jogo. Tente mais tarde.\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Jogo fora do ar - jogar",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/integracao/jogos/{{idJogoOffline}}/jogar",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{jwt}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 503\", () => pm.response.to.have.status(503));",
+                  "pm.test(\"Não foi possível se conectar ao jogo. Tente mais tarde.\", () => pm.expect(pm.response.json().error).to.eql(\"Não foi possível se conectar ao jogo. Tente mais tarde.\"));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Resposta do teste (503)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "url": "http://localhost:3000/integracao/jogos/1/jogar"
+              },
+              "status": "Service Unavailable",
+              "code": 503,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"error\": \"Não foi possível se conectar ao jogo. Tente mais tarde.\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Jogar sem login",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/integracao/jogos/{{idJogo}}/jogar"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Resposta do teste (401)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "url": "http://localhost:3000/integracao/jogos/5/jogar"
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"error\": \"Token não informado\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Professor não joga",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/integracao/jogos/{{idJogo}}/jogar",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{jwtProfessor}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.sendRequest({",
+                  "    url: pm.collectionVariables.get('baseUrl') + '/users/login',",
+                  "    method: 'POST',",
+                  "    header: { 'Content-Type': 'application/json' },",
+                  "    body: { mode: 'raw', raw: JSON.stringify({ userName: 'prof_ana', password: '123456' }) }",
+                  "}, (err, res) => pm.collectionVariables.set('jwtProfessor', res.json().token));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Resposta do teste (403)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "url": "http://localhost:3000/integracao/jogos/5/jogar"
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"error\": \"Professor não participa de partidas\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Volta com hash inválido",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/integracao/resultados",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jogo\": \"{{nomeJogo}}\",\n  \"gamertag\": \"{{gamertag}}\",\n  \"data\": \"{{data}}\",\n  \"pontos\": 9999,\n  \"tempo_segundos\": 1,\n  \"hash\": \"hash-falso\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"Hash inválido\", () => pm.expect(pm.response.json().error).to.eql(\"Hash inválido\"));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Resposta do teste (401)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "http://localhost:3000/integracao/resultados",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"jogo\": \"PALAVRASCRUZADAS\",\n  \"gamertag\": \"alice\",\n  \"data\": \"11112026\",\n  \"pontos\": 9999,\n  \"tempo_segundos\": 1,\n  \"hash\": \"hash-falso\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"error\": \"Hash inválido\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Volta com hash expirado",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/integracao/resultados",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jogo\": \"{{nomeJogo}}\",\n  \"gamertag\": \"{{gamertag}}\",\n  \"data\": \"{{dataAntiga}}\",\n  \"pontos\": 750,\n  \"tempo_segundos\": 180,\n  \"hash\": \"{{hashAntigo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const jogo = pm.collectionVariables.get('nomeJogo');",
+                  "const gamertag = pm.collectionVariables.get('gamertag');",
+                  "const dataPartida = pm.collectionVariables.get('dataAntiga');",
+                  "const seed = `LUD1C@-${jogo}-JOGOU-${gamertag}-${dataPartida}`;",
+                  "pm.collectionVariables.set('hashAntigo', CryptoJS.SHA256(seed).toString());",
+                  "console.log('Seed:', seed);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"Hash expirado\", () => pm.expect(pm.response.json().error).to.eql(\"Hash expirado\"));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Resposta do teste (401)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "http://localhost:3000/integracao/resultados",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"jogo\": \"PALAVRASCRUZADAS\",\n  \"gamertag\": \"alice\",\n  \"data\": \"01012025\",\n  \"pontos\": 750,\n  \"tempo_segundos\": 180,\n  \"hash\": \"72f69f4d3cb38e4e449b8c9077af755ed7fbd0dd6ef9c0dadf30b01ac4d2363e\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"error\": \"Hash expirado\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Volta sem campos obrigatórios",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/integracao/resultados",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jogo\": \"{{nomeJogo}}\",\n  \"gamertag\": \"{{gamertag}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Resposta do teste (400)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "http://localhost:3000/integracao/resultados",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"jogo\": \"PALAVRASCRUZADAS\",\n  \"gamertag\": \"alice\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"error\": \"Campos obrigatórios: jogo, gamertag, data, pontos, tempo_segundos e hash\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. Admin - CRUD de jogos",
+      "item": [
+        {
+          "name": "Login (admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/users/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userName\": \"admin\",\n  \"password\": \"123456\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('jwtAdmin', pm.response.json().token);"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Resposta do teste (200)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "http://localhost:3000/users/login",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"userName\": \"admin\",\n  \"password\": \"123456\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"token\": \"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6NSwidXNlck5hbWUiOiJhZG1pbiIsImlhdCI6MTc5NDQwNTkyNSwiZXhwIjoxNzk0NDA5NTI1fQ.bSYVqlr5oES6-nvAXD-TJA7o_dSqW5PO_uLyM25jXV8\",\n  \"user\": {\n    \"id\": 5,\n    \"userName\": \"admin\",\n    \"email\": \"admin@email.com\",\n    \"nome_completo\": \"Admin Master\",\n    \"data_nascimento\": \"1990-01-01T02:00:00.000Z\",\n    \"perfil_usuario\": null,\n    \"tipo_usuario\": \"Administrador\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Criar jogo",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/games",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{jwtAdmin}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"Quiz de Ciências\",\n  \"descricao\": \"Perguntas de ciências para o ensino fundamental.\",\n  \"tempo_estimado\": 10,\n  \"faixa_etaria\": \"10+ anos\",\n  \"quantidade_jogadores\": 1,\n  \"url_recurso\": \"http://localhost:4100/jogar\",\n  \"url_status\": \"http://localhost:4100/status\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('idNovoJogo', pm.response.json().id_jogo);"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Resposta do teste (201)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "http://localhost:3000/games",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"titulo\": \"Quiz de Ciências\",\n  \"descricao\": \"Perguntas de ciências para o ensino fundamental.\",\n  \"tempo_estimado\": 10,\n  \"faixa_etaria\": \"10+ anos\",\n  \"quantidade_jogadores\": 1,\n  \"url_recurso\": \"http://localhost:4100/jogar\",\n  \"url_status\": \"http://localhost:4100/status\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"id_jogo\": 6,\n  \"codigo_jogo\": \"G006 \",\n  \"titulo\": \"Quiz de Ciências\",\n  \"descricao\": \"Perguntas de ciências para o ensino fundamental.\",\n  \"tempo_estimado\": 10,\n  \"faixa_etaria\": \"10+ anos\",\n  \"quantidade_jogadores\": 1,\n  \"url_recurso\": \"http://localhost:4100/jogar\",\n  \"url_status\": \"http://localhost:4100/status\",\n  \"url_imagem\": null,\n  \"id_admin_criador\": 5,\n  \"autor\": \"admin\",\n  \"data_criacao\": \"2026-11-11T03:00:00.000Z\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Criar jogo com nome repetido",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/games",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{jwtAdmin}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"Quiz de Ciências\",\n  \"descricao\": \"Perguntas de ciências para o ensino fundamental.\",\n  \"tempo_estimado\": 10,\n  \"faixa_etaria\": \"10+ anos\",\n  \"quantidade_jogadores\": 1,\n  \"url_recurso\": \"http://localhost:4100/jogar\",\n  \"url_status\": \"http://localhost:4100/status\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"Já existe um jogo com esse nome\", () => pm.expect(pm.response.json().error).to.eql(\"Já existe um jogo com esse nome\"));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Resposta do teste (409)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "http://localhost:3000/games",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"titulo\": \"Quiz de Ciências\",\n  \"descricao\": \"Perguntas de ciências para o ensino fundamental.\",\n  \"tempo_estimado\": 10,\n  \"faixa_etaria\": \"10+ anos\",\n  \"quantidade_jogadores\": 1,\n  \"url_recurso\": \"http://localhost:4100/jogar\",\n  \"url_status\": \"http://localhost:4100/status\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"error\": \"Já existe um jogo com esse nome\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Criar jogo sem título",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/games",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{jwtAdmin}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"url_recurso\": \"http://localhost:4100/jogar\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Resposta do teste (400)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "http://localhost:3000/games",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"url_recurso\": \"http://localhost:4100/jogar\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"error\": \"Campo obrigatório: titulo\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Aluno não pode criar jogo",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/games",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{jwt}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"Quiz de Ciências\",\n  \"descricao\": \"Perguntas de ciências para o ensino fundamental.\",\n  \"tempo_estimado\": 10,\n  \"faixa_etaria\": \"10+ anos\",\n  \"quantidade_jogadores\": 1,\n  \"url_recurso\": \"http://localhost:4100/jogar\",\n  \"url_status\": \"http://localhost:4100/status\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"Acesso restrito a administradores\", () => pm.expect(pm.response.json().error).to.eql(\"Acesso restrito a administradores\"));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Resposta do teste (403)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "http://localhost:3000/games",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"titulo\": \"Quiz de Ciências\",\n  \"descricao\": \"Perguntas de ciências para o ensino fundamental.\",\n  \"tempo_estimado\": 10,\n  \"faixa_etaria\": \"10+ anos\",\n  \"quantidade_jogadores\": 1,\n  \"url_recurso\": \"http://localhost:4100/jogar\",\n  \"url_status\": \"http://localhost:4100/status\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"error\": \"Acesso restrito a administradores\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Consultar jogo",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/games/{{idNovoJogo}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Resposta do teste (200)",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": "http://localhost:3000/games/6"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"id_jogo\": 6,\n  \"codigo_jogo\": \"G006 \",\n  \"titulo\": \"Quiz de Ciências\",\n  \"descricao\": \"Perguntas de ciências para o ensino fundamental.\",\n  \"tempo_estimado\": 10,\n  \"faixa_etaria\": \"10+ anos\",\n  \"quantidade_jogadores\": 1,\n  \"url_recurso\": \"http://localhost:4100/jogar\",\n  \"url_status\": \"http://localhost:4100/status\",\n  \"url_imagem\": null,\n  \"id_admin_criador\": 5,\n  \"autor\": \"admin\",\n  \"data_criacao\": \"2026-11-11T03:00:00.000Z\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Editar jogo",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/games/{{idNovoJogo}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{jwtAdmin}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"descricao\": \"Perguntas de ciências para o 6º ano.\",\n  \"tempo_estimado\": 12\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Tempo atualizado\", () => pm.expect(pm.response.json().tempo_estimado).to.eql(12));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Resposta do teste (200)",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "http://localhost:3000/games/6",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"descricao\": \"Perguntas de ciências para o 6º ano.\",\n  \"tempo_estimado\": 12\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"id_jogo\": 6,\n  \"codigo_jogo\": \"G006 \",\n  \"titulo\": \"Quiz de Ciências\",\n  \"descricao\": \"Perguntas de ciências para o 6º ano.\",\n  \"tempo_estimado\": 12,\n  \"faixa_etaria\": \"10+ anos\",\n  \"quantidade_jogadores\": 1,\n  \"url_recurso\": \"http://localhost:4100/jogar\",\n  \"url_status\": \"http://localhost:4100/status\",\n  \"url_imagem\": null,\n  \"id_admin_criador\": 5,\n  \"autor\": \"admin\",\n  \"data_criacao\": \"2026-11-11T03:00:00.000Z\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Status do novo jogo (fora do ar)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/integracao/jogos/{{idNovoJogo}}/status"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Fora do ar\", () => pm.expect(pm.response.json().disponivel).to.be.false);"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Resposta do teste (200)",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": "http://localhost:3000/integracao/jogos/6/status"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"jogo\": \"QUIZDECIENCIAS\",\n  \"disponivel\": false,\n  \"mensagem\": \"Não foi possível se conectar ao jogo. Tente mais tarde.\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Excluir jogo",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/games/{{idNovoJogo}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{jwtAdmin}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Resposta do teste (204)",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [],
+                "url": "http://localhost:3000/games/6"
+              },
+              "status": "No Content",
+              "code": 204,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": ""
+            }
+          ]
+        },
+        {
+          "name": "Conferir exclusão",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/games/{{idNovoJogo}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Resposta do teste (404)",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": "http://localhost:3000/games/6"
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"error\": \"Jogo não encontrado\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4. Histórico e ranking dos amigos",
+      "item": [
+        {
+          "name": "Histórico do aluno (todos os jogos)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/history/{{idUsuario}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Resposta do teste (200)",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": "http://localhost:3000/history/1"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "[\n  {\n    \"id_historico\": 22,\n    \"id_jogo\": 5,\n    \"titulo\": \"Palavras Cruzadas\",\n    \"pontos_obtidos\": 750,\n    \"tempo_segundos\": 180,\n    \"data_partida\": \"2026-11-11T14:05:25.442Z\"\n  },\n  {\n    \"id_historico\": 2,\n    \"id_jogo\": 1,\n    \"titulo\": \"Math Challenge\",\n    \"pontos_obtidos\": 500,\n    \"tempo_segundos\": null,\n    \"data_partida\": \"2026-11-11T14:05:22.095Z\"\n  },\n  {\n    \"id_historico\": 6,\n    \"id_jogo\": 2,\n    \"titulo\": \"Memory Master\",\n    \"pontos_obtidos\": 600,\n    \"tempo_segundos\": null,\n    \"data_partida\": \"2026-11-11T14:05:22.095Z\"\n  },\n  {\n    \"id_historico\": 1,\n    \"id_jogo\": 1,\n    \"titulo\": \"Math Challenge\",\n    \"pontos_obtidos\": 200,\n    \"tempo_segundos\": null,\n    \"data_partida\": \"2026-11-11T14:05:22.095Z\"\n  },\n  {\n    \"id_historico\": 14,\n    \"id_jogo\": 4,\n    \"titulo\": \"Xadrez\",\n    \"pontos_obtidos\": 500,\n    \"tempo_segundos\": null,\n    \"data_partida\": \"2026-11-11T14:05:22.095Z\"\n  },\n  {\n    \"id_historico\": 18,\n    \"id_jogo\": 1,\n    \"titulo\": \"Math Challenge\",\n    \"pontos_obtidos\": 100,\n    \"tempo_segundos\": null,\n    \"data_partida\": \"2026-11-11T14:05:22.095Z\"\n  },\n  {\n    \"id_historico\": 10,\n    \"id_jogo\": 3,\n    \"titulo\": \"Typing Speed\",\n    \"pontos_obtidos\": 300,\n    \"tempo_segundos\": null,\n    \"data_partida\": \"2026-11-11T14:05:22.095Z\"\n  }\n]"
+            }
+          ]
+        },
+        {
+          "name": "Histórico do jogo (todos os alunos)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/history/game/{{idJogo}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Resposta do teste (200)",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": "http://localhost:3000/history/game/5"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "[\n  {\n    \"pontos_obtidos\": 750,\n    \"tempo_segundos\": 180,\n    \"data_partida\": \"2026-11-11T14:05:25.442Z\",\n    \"nome_usuario\": \"alice\"\n  }\n]"
+            }
+          ]
+        },
+        {
+          "name": "Amigos do aluno",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/friends/{{idUsuario}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Resposta do teste (200)",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": "http://localhost:3000/friends/1"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "[\n  {\n    \"id_usuario\": 2,\n    \"nome_usuario\": \"bob\"\n  },\n  {\n    \"id_usuario\": 3,\n    \"nome_usuario\": \"carol\"\n  }\n]"
+            }
+          ]
+        },
+        {
+          "name": "Ranking dos amigos no jogo",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/friends/ranking/{{idUsuario}}/{{idJogo}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Aluno aparece no ranking\", () => pm.expect(pm.response.json().some((p) => p.is_me)).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Resposta do teste (200)",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": "http://localhost:3000/friends/ranking/1/5"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "[\n  {\n    \"id_usuario\": 1,\n    \"nome_usuario\": \"alice\",\n    \"pontos_acumulados\": \"750\",\n    \"melhor_pontuacao\": 750,\n    \"quantidade_partidas\": 1,\n    \"is_me\": true\n  },\n  {\n    \"id_usuario\": 2,\n    \"nome_usuario\": \"bob\",\n    \"pontos_acumulados\": \"0\",\n    \"melhor_pontuacao\": 0,\n    \"quantidade_partidas\": 0,\n    \"is_me\": false\n  },\n  {\n    \"id_usuario\": 3,\n    \"nome_usuario\": \"carol\",\n    \"pontos_acumulados\": \"0\",\n    \"melhor_pontuacao\": 0,\n    \"quantidade_partidas\": 0,\n    \"is_me\": false\n  }\n]"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "jogoUrl",
+      "value": "http://localhost:4000"
+    },
+    {
+      "key": "idJogo",
+      "value": "5"
+    },
+    {
+      "key": "idJogoOffline",
+      "value": "1"
+    },
+    {
+      "key": "dataAntiga",
+      "value": "01012025"
+    },
+    {
+      "key": "jwt",
+      "value": ""
+    },
+    {
+      "key": "jwtAdmin",
+      "value": ""
+    },
+    {
+      "key": "jwtProfessor",
+      "value": ""
+    },
+    {
+      "key": "idUsuario",
+      "value": ""
+    },
+    {
+      "key": "idNovoJogo",
+      "value": ""
+    },
+    {
+      "key": "campos",
+      "value": ""
+    },
+    {
+      "key": "nomeJogo",
+      "value": ""
+    },
+    {
+      "key": "gamertag",
+      "value": ""
+    },
+    {
+      "key": "data",
+      "value": ""
+    },
+    {
+      "key": "hashJogou",
+      "value": ""
+    },
+    {
+      "key": "hashAntigo",
+      "value": ""
+    }
+  ]
+}

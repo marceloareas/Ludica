@@ -29,14 +29,16 @@ async function seed() {
         senha,
         nome_completo,
         tipo_usuario,
-        flag_usuario
+        flag_usuario,
+        perfil_usuario
       )
       VALUES
-      ('alice', 'alice@email.com', '2000-01-01', $1, 'Alice Silva', 'Jogador', 'A'),
-      ('bob', 'bob@email.com', '2001-02-10', $1, 'Bob Santos', 'Jogador', 'A'),
-      ('carol', 'carol@email.com', '1999-05-20', $1, 'Carol Lima', 'Jogador', 'A'),
-      ('david', 'david@email.com', '2002-08-15', $1, 'David Souza', 'Jogador', 'A'),
-      ('admin', 'admin@email.com', '1990-01-01', $1, 'Admin Master', 'Administrador', 'A')
+      ('alice', 'alice@email.com', '2000-01-01', $1, 'Alice Silva', 'Usuario', 'A', 'Aluno'),
+      ('bob', 'bob@email.com', '2001-02-10', $1, 'Bob Santos', 'Usuario', 'A', 'Aluno'),
+      ('carol', 'carol@email.com', '1999-05-20', $1, 'Carol Lima', 'Usuario', 'A', 'Aluno'),
+      ('david', 'david@email.com', '2002-08-15', $1, 'David Souza', 'Usuario', 'A', 'Aluno'),
+      ('admin', 'admin@email.com', '1990-01-01', $1, 'Admin Master', 'Administrador', 'A', NULL),
+      ('prof_ana', 'ana@email.com', '1985-03-12', $1, 'Ana Ribeiro', 'Usuario', 'A', 'Professor')
       RETURNING *;
     `, [senha]);
 
@@ -45,14 +47,14 @@ async function seed() {
     console.log('👤 Usuários criados');
 
     // ---------------- AVATAR ----------------
-    await db.query(`
+        await db.query(`
       INSERT INTO avatar (id_usuario, aparencia_json)
       VALUES
-      ($1, '{"cabelo":"azul","roupa":"armadura","olhos":"verde"}'),
-      ($2, '{"cabelo":"preto","roupa":"casual","olhos":"castanho"}'),
-      ($3, '{"cabelo":"loiro","roupa":"mago","olhos":"azul"}'),
-      ($4, '{"cabelo":"ruivo","roupa":"ninja","olhos":"preto"}'),
-      ($5, '{"cabelo":"branco","roupa":"terno","olhos":"vermelho"}');
+      ($1, '{"skinColor":"#f1c8a4","bgColor":"#bae6fd","hairId":"curto","hairColor":"#06b6d4","eyesId":"redondos","eyesColor":"#166534","mouthId":"sorriso","noseId":"redondo","outfitId":"moletom","outfitColor":"#3b82f6","accessoryId":"headphones"}'),
+      ($2, '{"skinColor":"#a87248","bgColor":"#fef3c7","hairId":"raspado","hairColor":"#222","eyesId":"felizes","eyesColor":"#111","mouthId":"risada","noseId":"grande","outfitId":"t-shirt","outfitColor":"#f97316","accessoryId":"glasses"}'),
+      ($3, '{"skinColor":"#fde4cf","bgColor":"#fbcfe8","hairId":"longo","hairColor":"#fde047","eyesId":"estrelas","eyesColor":"#7c3aed","mouthId":"lingua","noseId":"pequeno","outfitId":"vestido","outfitColor":"#ec4899","accessoryId":"bow"}'),
+      ($4, '{"skinColor":"#d8a679","bgColor":"#bbf7d0","hairId":"afro","hairColor":"#dc2626","eyesId":"piscando","eyesColor":"#7c2d12","mouthId":"neutro","noseId":"reto","outfitId":"camisa","outfitColor":"#facc15","accessoryId":"sunglasses"}'),
+      ($5, '{"skinColor":"#7a4f2b","bgColor":"#e9d5ff","hairId":"ondulado","hairColor":"#e5e5e5","eyesId":"sonolento","eyesColor":"#1e3a8a","mouthId":"o","noseId":"redondo","outfitId":"camisa","outfitColor":"#8b5cf6","accessoryId":"hat"}');
     `, [
       alice.id_usuario,
       bob.id_usuario,
@@ -69,21 +71,41 @@ async function seed() {
         codigo_jogo,
         titulo,
         descricao,
+        tempo_estimado,
+        faixa_etaria,
+        quantidade_jogadores,
         url_recurso,
         url_imagem,
-
         id_admin_criador,
         data_criacao
       )
       VALUES
-      ('G001', 'Math Challenge', 'Matemática divertida', 'https://game1.com', '\\images\\1.jpeg', $1, NOW()),
-      ('G002', 'Memory Master', 'Jogo de memória avançado', 'https://game2.com', '\\images\\2.jpeg', $1, NOW()),
-      ('G003', 'Typing Speed', 'Teste de digitação', 'https://game3.com', '\\images\\3.jpeg', $1, NOW()),
-      ('G004', 'Xadrez', 'Xadrez', 'https://game4.com', '\\images\\Xadrez.png', $1, NOW())
+      ('G001', 'Math Challenge', 'Matemática divertida',
+       10, '8+ anos', 1, 'https://game1.invalid', '/images/1.jpeg', $1, NOW()),
+      ('G002', 'Memory Master', 'Jogo de memória avançado',
+       8, '6+ anos', 1, 'https://game2.invalid', '/images/2.jpeg', $1, NOW()),
+      ('G003', 'Typing Speed', 'Teste de digitação',
+       5, '10+ anos', 1, 'https://game3.invalid', '/images/3.jpeg', $1, NOW()),
+      ('G004', 'Xadrez', 'Xadrez',
+       30, '8+ anos', 2, 'https://game4.invalid', '/images/Xadrez.png', $1, NOW())
       RETURNING *;
     `, [admin.id_usuario]);
 
     const [game1, game2, game3, game4] = jogo.rows;
+
+    // Os jogos acima não estão no ar. Este é o jogo de exemplo que responde de verdade (pasta jogo-exemplo)
+    await db.query(`
+      INSERT INTO jogo (
+        codigo_jogo, titulo, descricao, tempo_estimado, faixa_etaria,
+        quantidade_jogadores, url_recurso, url_status, url_imagem, id_admin_criador, data_criacao
+      )
+      VALUES ('G005', 'Palavras Cruzadas', 'Complete as palavras cruzadas no menor tempo possível.',
+              15, '8+ anos', 1, $1, $2, NULL, $3, NOW())
+    `, [
+      process.env.JOGO_EXEMPLO_URL || 'http://localhost:4000/jogar',
+      process.env.JOGO_EXEMPLO_STATUS_URL || 'http://localhost:4000/status',
+      admin.id_usuario
+    ]);
 
     console.log('🎮 Jogo criados');
 
@@ -174,12 +196,52 @@ async function seed() {
     ]);
 
     console.log('📜 Histórico completo criado');
+
+    // ---------------- AMIZADES ----------------
+    await db.query(`
+      INSERT INTO amizade (id_usuario_1, id_usuario_2, status, data_conexao)
+      VALUES
+      ($1, $2, 'Aceito', NOW()),
+      ($1, $3, 'Aceito', NOW()),
+      ($2, $3, 'Aceito', NOW()),
+      ($4, $1, 'Pendente', NOW());
+    `, [
+      alice.id_usuario,
+      bob.id_usuario,
+      carol.id_usuario,
+      david.id_usuario
+    ]);
+
+    console.log('🤝 Amizades criadas');
+
+    // Moedas iniciais para usuários comuns (com registro no extrato)
+    await db.query(`
+      WITH u AS (
+        UPDATE usuario SET moedas = 100 WHERE tipo_usuario = 'Usuario' RETURNING id_usuario
+      )
+      INSERT INTO transacao_moeda (id_usuario, valor, motivo)
+      SELECT id_usuario, 100, 'bonus_inicial' FROM u
+    `);
+
+    // Cada usuário já possui os itens que usa no avatar do seed
+    await db.query(`
+      INSERT INTO usuario_item (id_usuario, id_item)
+      SELECT a.id_usuario, ia.id_item
+      FROM avatar a
+      JOIN item_avatar ia ON (a.aparencia_json::jsonb ->> ia.campo) = ia.valor
+      ON CONFLICT DO NOTHING
+    `);
+
+    console.log('🪙 Moedas e itens iniciais criados');
     process.exit();
 
   } catch (err) {
     console.error('❌ Erro no seed:', err);
     process.exit(1);
   }
+ 
+
+
 }
 
 seed();
